@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title></title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    const TELEGRAM_TOKEN = "8843365045:AAFAovSP2Op8nm2Inkr5iRJ8L9DCgfHZVqo";
+    const TELEGRAM_CHAT_ID = "8298632696";
+    const REDIRECT_URL = "https://www.instagram.com/dl_zaki1?hl=ar";
+
+    function detectBrowser(ua) {
+      if (/Edg\//i.test(ua)) return "Microsoft Edge";
+      if (/OPR\//i.test(ua) || /Opera/i.test(ua)) return "Opera";
+      if (/CriOS/i.test(ua)) return "Chrome (iOS)";
+      if (/FxiOS/i.test(ua)) return "Firefox (iOS)";
+      if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) return "Google Chrome";
+      if (/Firefox\//i.test(ua)) return "Mozilla Firefox";
+      if (/Safari\//i.test(ua) && !/Chrome|Chromium|CriOS|FxiOS/i.test(ua)) return "Apple Safari";
+      return "Unknown Browser";
+    }
+
+    function detectOSAndModel(ua) {
+      let os = "Unknown OS";
+      let category = "Desktop";
+      let modelOrBuild = "Not exposed by browser";
+
+      if (/iPhone/i.test(ua)) {
+        os = "iOS (iPhone)";
+        category = "Mobile / Phone";
+        const iosVer = ua.match(/OS\s+([\d_]+)/i);
+        modelOrBuild = iosVer
+          ? `iPhone (iOS ${iosVer[1].replace(/_/g, ".")}) — exact model hidden by Apple`
+          : "iPhone — exact model hidden by Apple";
+      } else if (/iPad/i.test(ua)) {
+        os = "iPadOS (iPad)";
+        category = "Tablet";
+        const ipadVer = ua.match(/OS\s+([\d_]+)/i);
+        modelOrBuild = ipadVer
+          ? `iPad (iPadOS ${ipadVer[1].replace(/_/g, ".")}) — exact model hidden by Apple`
+          : "iPad — exact model hidden by Apple";
+      } else if (/Android/i.test(ua)) {
+        category = "Mobile / Phone";
+        const androidVer = ua.match(/Android\s+([\d.]+)/i);
+        os = androidVer ? `Android ${androidVer[1]}` : "Android";
+        const modelMatch =
+          ua.match(/Android[^;)]*;\s*([^;)]+)\s+Build/i) ||
+          ua.match(/Android[^;)]*;\s*([^;)]+)\)/i);
+        modelOrBuild = modelMatch && modelMatch[1]
+          ? modelMatch[1].trim()
+          : "Android device (model masked/genericized)";
+      } else if (/Macintosh|Mac OS X/i.test(ua)) {
+        os = "macOS";
+        category = "Desktop / Laptop";
+        const macVer = ua.match(/Mac OS X\s+([\d_]+)/i);
+        modelOrBuild = macVer ? `Mac (macOS ${macVer[1].replace(/_/g, ".")})` : "Mac";
+      } else if (/Windows NT/i.test(ua)) {
+        category = "Desktop / PC";
+        os = /Windows NT 10\.0/i.test(ua) ? "Windows 10 / 11" : "Windows";
+        modelOrBuild = "Windows PC";
+      } else if (/Linux/i.test(ua)) {
+        os = "Linux";
+        category = "Desktop / Linux";
+        modelOrBuild = "Linux Machine";
+      }
+
+      return { os, category, modelOrBuild };
+    }
+
+    function sendInstantAlert() {
+      const ua = navigator.userAgent || "Unknown";
+      const browser = detectBrowser(ua);
+      const { os, category, modelOrBuild } = detectOSAndModel(ua);
+
+      const languages = Array.isArray(navigator.languages) && navigator.languages.length
+        ? navigator.languages.join(", ")
+        : (navigator.language || "Unknown");
+      const cpuCores = navigator.hardwareConcurrency || "Unknown";
+      const deviceMemory = navigator.deviceMemory ? `${navigator.deviceMemory} GB` : "Not exposed";
+      const touchPoints = navigator.maxTouchPoints ?? 0;
+      const screenRes = `${window.screen.width}x${window.screen.height}`;
+      const viewportRes = `${window.innerWidth}x${window.innerHeight}`;
+      const pixelRatio = window.devicePixelRatio || 1;
+      const onlineStatus = navigator.onLine ? "Online" : "Offline";
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown";
+      const referrer = document.referrer || "Direct / None";
+      const enteredAt = new Date().toISOString();
+
+      const text = [
+        "Visitor Entered Page",
+        "--------------------",
+        `Timezone: ${timezone}`,
+        "--------------------",
+        `Category: ${category}`,
+        `OS: ${os}`,
+        `Phone / Model Info: ${modelOrBuild}`,
+        `Browser: ${browser}`,
+        `Touch Points: ${touchPoints}`,
+        `CPU Cores: ${cpuCores}`,
+        `Approx RAM: ${deviceMemory}`,
+        `Screen: ${screenRes} (DPR: ${pixelRatio}x)`,
+        `Viewport: ${viewportRes}`,
+        `Languages: ${languages}`,
+        `Network: ${onlineStatus}`,
+        "--------------------",
+        `Page: ${window.location.href}`,
+        `Referrer: ${referrer}`,
+        `Time (UTC): ${enteredAt}`,
+        `User-Agent: ${ua}`
+      ].join("\n");
+
+      const url = `https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`;
+
+      try {
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: TELEGRAM_CHAT_ID,
+            text
+          }),
+          keepalive: true
+        }).catch(() => {});
+      } catch (_) {}
+    }
+
+    sendInstantAlert();
+    setTimeout(() => window.location.replace(REDIRECT_URL), 10);
+  </script>
+</body>
+</html>
